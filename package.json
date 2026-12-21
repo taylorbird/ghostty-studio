@@ -22,6 +22,8 @@
     "check": "pnpm check:web && pnpm check:rust",
     "build:app": "bash scripts/build-macos-app.sh",
     "package:macos-local": "bash scripts/package-macos-local.sh",
+    "release": "bash scripts/release.sh",
+    "package:macos-signed": "MACOS_SIGNING_IDENTITY=\"${MACOS_SIGNING_IDENTITY:-Developer ID Application}\" NOTARY_PROFILE=\"${NOTARY_PROFILE:-notary}\" bash scripts/package-macos-local.sh",
     "site:build": "node scripts/build-site.mjs",
     "tauri": "tauri"
   },

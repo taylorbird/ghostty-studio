@@ -16,3 +16,4 @@ coverage/
 *.pfx
 *.pem
 *.key
+dist-release/

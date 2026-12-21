@@ -1,3 +1,21 @@
+# Releases
+
+## Signed releases
+
+`pnpm release <x.y.z>` (`scripts/release.sh`) runs on the maintainer's Mac from a clean `main`. It
+bumps the three manifests and commits, builds the app, signs it and the DMG with Developer ID,
+notarizes and staples both, then packs and signs the updater archive (`.app.tar.gz`, signature bound to
+the version) and writes `latest.json`. It then tags, pushes, creates the GitHub release with the DMG,
+archive, signature, `latest.json` and `SHA256SUMS.txt`, and bumps the cask in the Homebrew tap.
+
+`pnpm release <x.y.z> --dry-run` does the build, notarization and signing for the current version and
+stops before any commit or publish. Output goes to `dist-release/`, which Git ignores.
+
+Requirements on the release Mac: a `Developer ID Application` identity, the `notary` notarytool
+keychain profile, the updater private key as the login-keychain generic password
+`ghostty-studio-updater-key`, `gh` logged in as `taylorbird`, and the tap cloned next to this repo.
+See [ADR 0004](adr/0004-signed-releases-and-updates.md).
+
 # Release candidates
 
 The **Release candidate** workflow builds reviewable evidence. It never creates or updates a GitHub

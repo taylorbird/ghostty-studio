@@ -1,6 +1,7 @@
 mod domain;
 mod error;
 mod models;
+mod updates;
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -3367,6 +3368,7 @@ fn public_background_values(state: models::BackgroundImageState) -> Vec<String> 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
         .setup(|app| {
             tauri::WebviewWindowBuilder::new(
@@ -3385,6 +3387,7 @@ pub fn run() {
             .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
             .on_download(|_, _| false)
             .build()?;
+            updates::spawn_background_checks(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -44,7 +44,7 @@
 | Malicious theme | Theme installation/execution is disabled in the current slice; future import requires a separate review boundary |
 | Executable plugin attack | No executable plugins; the declarative validator has no renderer IPC or installation entry point |
 | Extension spoofing | Strict internal manifest schema and namespace/capability rules; trust store and signatures remain a release gate before any future installation flow |
-| Update supply-chain attack | Updater is disabled; CI checks frontend/Rust, dependency changes, and an ARM64 app build; signed artifacts, TLS, pinned origin and rollback are required before enabling updates |
+| Update supply-chain attack | Rust-only updater with no WebView permission or IPC; pinned HTTPS feed; Ed25519 signature checked against a compiled-in key, bound to the announced version (`requireSignedVersion`); native confirmation before install; Developer ID signed and notarized artifacts. No automatic rollback: prior DMGs stay on their GitHub releases (ADR 0004) |
 | Candidate artifact is mistaken for a release | The manual candidate workflow uploads evidence only to Actions and states that the app is ad-hoc signed, not notarized; it cannot publish a GitHub Release |
 | Secrets leaked to logs | Structured redaction; no config values in telemetry; telemetry off by default |
 | Snapshot traversal or substitution | Canonical UUID, target/content hashes, bounded no-follow reads, private permissions and retention limit |

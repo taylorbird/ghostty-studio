@@ -39,9 +39,22 @@ if [[ ! -d "$app_path" ]]; then
   exit 1
 fi
 
-# A local ad-hoc signature seals Info.plist and bundle resources. It is not a
-# substitute for Developer ID signing and notarization for public distribution.
-codesign --force --deep --sign - --timestamp=none --options runtime "$app_path"
+# Without MACOS_SIGNING_IDENTITY, an ad-hoc signature seals Info.plist and
+# bundle resources for local use only. With it (e.g. "Developer ID Application:
+# Name (TEAMID)"), the app and DMG are Developer ID signed with a secure
+# timestamp; adding NOTARY_PROFILE (a `notarytool store-credentials` keychain
+# profile) also notarizes and staples the DMG.
+signing_identity="${MACOS_SIGNING_IDENTITY:-}"
+notary_profile="${NOTARY_PROFILE:-}"
+if [[ -n "$notary_profile" && -z "$signing_identity" ]]; then
+  echo "NOTARY_PROFILE requires MACOS_SIGNING_IDENTITY" >&2
+  exit 1
+fi
+if [[ -n "$signing_identity" ]]; then
+  codesign --force --deep --sign "$signing_identity" --timestamp --options runtime "$app_path"
+else
+  codesign --force --deep --sign - --timestamp=none --options runtime "$app_path"
+fi
 codesign --verify --deep --strict --verbose=2 "$app_path"
 
 staging_root="$(mktemp -d "${TMPDIR:-/tmp}/ghostty-studio-dmg.XXXXXX")"
@@ -90,6 +103,17 @@ hdiutil create \
 hdiutil verify "$temporary_dmg"
 mv -f -- "$temporary_dmg" "$dmg_path"
 hdiutil verify "$dmg_path"
+
+if [[ -n "$signing_identity" ]]; then
+  codesign --force --sign "$signing_identity" --timestamp "$dmg_path"
+  codesign --verify --strict --verbose=2 "$dmg_path"
+fi
+if [[ -n "$notary_profile" ]]; then
+  xcrun notarytool submit "$dmg_path" --keychain-profile "$notary_profile" --wait
+  xcrun stapler staple "$dmg_path"
+  xcrun stapler validate "$dmg_path"
+  spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg_path"
+fi
 
 checksum="$(shasum -a 256 "$dmg_path" | awk '{print $1}')"
 printf 'Created %s\nSHA-256 %s\n' "$dmg_path" "$checksum"
